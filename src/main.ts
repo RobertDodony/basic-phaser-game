@@ -1,9 +1,31 @@
 import * as Phaser from "phaser";
 
 class MainScene extends Phaser.Scene {
+  player!: Phaser.GameObjects.Rectangle;
+  control!: Phaser.Types.Input.Keyboard.CursorKeys;
+
   create() {
-    this.add.rectangle(40, 30, 50, 50, 0x4ade80);
+    this.player = this.add.rectangle(40, 30, 50, 50, 0x4ade80);
     this.add.rectangle(100, 90, 50, 50, 0xff0000);
+    this.control = this.input.keyboard!.createCursorKeys();
+  }
+
+  update(_time: number, delta: number): void {
+    const speed = 200; // pixels per second
+    const distance = speed * (delta / 1000);
+
+    if (this.control.up.isDown) {
+      this.player.y -= distance;
+    }
+    if (this.control.down.isDown) {
+      this.player.y += distance;
+    }
+    if (this.control.left.isDown) {
+      this.player.x -= distance;
+    }
+    if (this.control.right.isDown) {
+      this.player.x += distance;
+    }
   }
 }
 
