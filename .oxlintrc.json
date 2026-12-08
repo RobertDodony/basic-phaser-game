@@ -1,0 +1,34 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "unicorn", "oxc"],
+  "rules": {
+    // Arrow functions everywhere: no `function foo() {}` declarations, no `function` callbacks.
+    // Class methods (Phaser's create/update etc.) are still written as methods.
+    "func-style": ["error", "expression"],
+    "prefer-arrow-callback": "error",
+
+    // Type-only imports must say so: `import type { Vec } from "./types"`.
+    "typescript/consistent-type-imports": "error",
+    "typescript/no-import-type-side-effects": "error"
+  },
+  "overrides": [
+    {
+      // Pure game logic stays Phaser-free at runtime, so Vitest can run it in Node.
+      "files": ["src/logic/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "phaser",
+                "message": "src/logic must not load Phaser at runtime. Use `import type`, or move this code to src/objects or src/scenes.",
+                "allowTypeImports": true
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

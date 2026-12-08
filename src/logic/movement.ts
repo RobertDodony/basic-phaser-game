@@ -1,19 +1,14 @@
-// `import type` is removed when compiling, so Phaser is never loaded at runtime.
-// That keeps this file testable in Node (Vitest) without a browser.
-import type * as Phaser from "phaser";
+import type { Vec } from "../types";
 
-export type Vec = Phaser.Types.Math.Vector2Like;
+export const distanceThisFrame = (speed: number, deltaMs: number): number =>
+  speed * (deltaMs / 1000);
 
-export function distanceThisFrame(speed: number, deltaMs: number): number {
-  return speed * (deltaMs / 1000);
-}
-
-export function getDirection(keys: {
+export const getDirection = (keys: {
   up: boolean;
   down: boolean;
   left: boolean;
   right: boolean;
-}): Vec {
+}): Vec => {
   const direction: Vec = { x: 0, y: 0 };
 
   if (keys.up) {
@@ -37,14 +32,13 @@ export function getDirection(keys: {
   }
 
   return { x: direction.x / length, y: direction.y / length };
-}
+};
 
-export function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
+export const clamp = (value: number, min: number, max: number): number =>
+  Math.min(Math.max(value, min), max);
 
 // Keep a center point inside the screen, so the whole object stays visible.
-export function clampToBounds(pos: Vec, size: Vec, screen: Vec): Vec {
+export const clampToBounds = (pos: Vec, size: Vec, screen: Vec): Vec => {
   const halfWidth = size.x / 2;
   const halfHeight = size.y / 2;
 
@@ -52,4 +46,4 @@ export function clampToBounds(pos: Vec, size: Vec, screen: Vec): Vec {
     x: clamp(pos.x, halfWidth, screen.x - halfWidth),
     y: clamp(pos.y, halfHeight, screen.y - halfHeight),
   };
-}
+};

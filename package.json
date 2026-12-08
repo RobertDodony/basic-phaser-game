@@ -10,7 +10,10 @@
     "typecheck": "tsc",
     "test": "vitest --passWithNoTests",
     "lint": "oxlint",
-    "format": "oxfmt"
+    "format": "oxfmt",
+    "lint:fix": "oxlint --fix",
+    "format:check": "oxfmt --check",
+    "check": "tsc && oxlint && oxfmt --check && vitest run --passWithNoTests"
   },
   "dependencies": {
     "phaser": "^4.2.1"

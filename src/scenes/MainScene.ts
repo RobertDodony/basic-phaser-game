@@ -1,37 +1,40 @@
 import * as Phaser from "phaser";
-import { clampToBounds, distanceThisFrame, getDirection } from "../movement";
+import { overlaps } from "../logic/collision";
+import { Coin } from "../objects/Coin";
+import { Player } from "../objects/Player";
+import { sizeOf } from "../logic/vec";
 
+// The scene only wires things together: it creates the objects
+// and decides what happens when they interact.
 export class MainScene extends Phaser.Scene {
-  player!: Phaser.GameObjects.Rectangle;
-  control!: Phaser.Types.Input.Keyboard.CursorKeys;
+  private player!: Player;
+  private coin!: Coin;
+  private score!: number;
+  private scoreText!: Phaser.GameObjects.Text;
 
-  create() {
-    this.player = this.add.rectangle(40, 30, 50, 50, 0x4ade80);
-    this.add.rectangle(100, 90, 50, 50, 0xff0000);
-    this.control = this.input.keyboard!.createCursorKeys();
+  create(): void {
+    // Reset state here, not in field initialisers: Phaser calls create() again
+    // when a scene restarts, but the class is only constructed once.
+    this.score = 0;
+
+    this.player = new Player(this, 40, 30);
+    this.coin = new Coin(this, 100, 90);
+    this.scoreText = this.add.text(16, 16, `Score: ${this.score}`, {
+      fontSize: "32px",
+      color: "#ffffff",
+    });
   }
 
   update(_time: number, delta: number): void {
-    const speed = 200; // pixels per second
-    const distance = distanceThisFrame(speed, delta);
+    const screen = { x: this.scale.width, y: this.scale.height };
 
-    const direction = getDirection({
-      up: this.control.up.isDown,
-      down: this.control.down.isDown,
-      left: this.control.left.isDown,
-      right: this.control.right.isDown,
-    });
+    this.player.move(delta, screen);
 
-    this.player.x += direction.x * distance;
-    this.player.y += direction.y * distance;
-
-    const clamped = clampToBounds(
-      { x: this.player.x, y: this.player.y },
-      { x: this.player.width, y: this.player.height },
-      { x: this.scale.width, y: this.scale.height },
-    );
-
-    this.player.x = clamped.x;
-    this.player.y = clamped.y;
+    // Game objects have x and y, so they can be passed directly as positions.
+    if (overlaps(this.player, sizeOf(this.player), this.coin, sizeOf(this.coin))) {
+      this.score += this.coin.points;
+      this.scoreText.setText(`Score: ${this.score}`);
+      this.coin.respawn(screen);
+    }
   }
 }
