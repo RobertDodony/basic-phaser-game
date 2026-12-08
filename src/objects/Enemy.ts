@@ -10,6 +10,8 @@ const SPEED = 150; // pixels per second, much slower than the player's 500
 
 // A barbarian that walks straight at whatever it is chasing.
 export class Enemy extends Phaser.GameObjects.Rectangle {
+  readonly points = 25; // more than a coin: fighting is riskier
+
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, SIZE, SIZE, COLOR);
     scene.add.existing(this);

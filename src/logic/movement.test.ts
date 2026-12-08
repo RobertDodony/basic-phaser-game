@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { clamp, clampToBounds, distanceThisFrame, getDirection, moveToward } from "./movement";
+import {
+  clamp,
+  clampToBounds,
+  distanceThisFrame,
+  getDirection,
+  moveToward,
+  nextFacing,
+} from "./movement";
 
 // Every key released; override just the ones a test holds down.
 const noKeys = { up: false, down: false, left: false, right: false };
@@ -53,6 +60,25 @@ describe("getDirection", () => {
     const direction = getDirection({ up: true, down: true, left: true, right: true });
 
     expect(direction).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe("nextFacing", () => {
+  const right = { x: 1, y: 0 };
+  const up = { x: 0, y: -1 };
+
+  it("faces the way the player is moving", () => {
+    expect(nextFacing(up, right)).toEqual(up);
+  });
+
+  it("keeps the previous facing when standing still", () => {
+    expect(nextFacing({ x: 0, y: 0 }, right)).toEqual(right);
+  });
+
+  it("can face diagonally", () => {
+    const downRight = getDirection({ ...noKeys, down: true, right: true });
+
+    expect(nextFacing(downRight, right)).toEqual(downRight);
   });
 });
 

@@ -34,6 +34,11 @@ export const getDirection = (keys: {
   return { x: direction.x / length, y: direction.y / length };
 };
 
+// Which way the player is facing: the direction they are moving in,
+// or, when standing still, the way they were already facing.
+export const nextFacing = (direction: Vec, previous: Vec): Vec =>
+  direction.x === 0 && direction.y === 0 ? previous : direction;
+
 export const clamp = (value: number, min: number, max: number): number =>
   Math.min(Math.max(value, min), max);
 
