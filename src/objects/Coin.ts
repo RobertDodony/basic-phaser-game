@@ -12,6 +12,8 @@ export class Coin extends Phaser.GameObjects.Rectangle {
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, SIZE, SIZE, COLOR);
     scene.add.existing(this);
+    // Only so the engine can detect overlaps with it; it never moves by itself.
+    scene.physics.add.existing(this);
   }
 
   // Jump to a random spot that is fully on screen.

@@ -1,7 +1,6 @@
 import * as Phaser from "phaser";
 import { takeDamage } from "../logic/health";
-import { clampToBounds, distanceThisFrame, getDirection, nextFacing } from "../logic/movement";
-import { sizeOf } from "../logic/vec";
+import { getDirection, nextFacing } from "../logic/movement";
 import type { Vec } from "../types";
 
 const SIZE = 50;
@@ -14,6 +13,11 @@ const BLINK_MS = 100; // one fade out (or back in) while invulnerable
 // The player is a Rectangle with its own keyboard controls.
 // Extending a Phaser game object is the usual way to give it behaviour.
 export class Player extends Phaser.GameObjects.Rectangle {
+  // Every game object has `body`, typed loosely (Arcade, static, Matter, or null).
+  // `declare` only narrows the type to the body we create below. It must be
+  // `declare`: a normal field here would be reset to undefined after super().
+  declare body: Phaser.Physics.Arcade.Body;
+
   private readonly keys: Phaser.Types.Input.Keyboard.CursorKeys;
 
   // Direction with length 1 that the player last moved in. The scene reads it
@@ -25,6 +29,14 @@ export class Player extends Phaser.GameObjects.Rectangle {
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, SIZE, SIZE, COLOR);
     scene.add.existing(this); // `new` alone doesn't put it on screen; this.add.rectangle did that for us before
+    // Give it a physics body the size of the rectangle. From now on the
+    // physics engine moves it, based on the velocity we set.
+    scene.physics.add.existing(this);
+    // Keeps the player on screen: the engine stops the body at the world's edges.
+    this.body.setCollideWorldBounds(true);
+    // In a collision the barbarians get pushed, never the player: a crowd
+    // can't shove you around, but you can shoulder through them.
+    this.body.pushable = false;
     this.keys = scene.input.keyboard!.createCursorKeys();
   }
 
@@ -62,8 +74,7 @@ export class Player extends Phaser.GameObjects.Rectangle {
 
   // Called by the scene every frame. Not named `update`, because game objects
   // already have an `update` method that Phaser treats differently.
-  move(deltaMs: number, screen: Vec): void {
-    const distance = distanceThisFrame(SPEED, deltaMs);
+  move(): void {
     const direction = getDirection({
       up: this.keys.up.isDown,
       down: this.keys.down.isDown,
@@ -72,11 +83,8 @@ export class Player extends Phaser.GameObjects.Rectangle {
     });
     this.facing = nextFacing(direction, this.facing);
 
-    const next = clampToBounds(
-      { x: this.x + direction.x * distance, y: this.y + direction.y * distance },
-      sizeOf(this),
-      screen,
-    );
-    this.setPosition(next.x, next.y);
+    // Velocity is in pixels per SECOND. The engine multiplies by the frame time
+    // itself, so no delta here: frame-rate independence comes for free.
+    this.body.setVelocity(direction.x * SPEED, direction.y * SPEED);
   }
 }

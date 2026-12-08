@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import { takeDamage } from "../logic/health";
-import { clampToBounds, distanceThisFrame, moveToward, pushAway } from "../logic/movement";
+import { clampToBounds, pushAway } from "../logic/movement";
 import { randomEdgePosition } from "../logic/spawn";
 import { sizeOf } from "../logic/vec";
 import type { Vec } from "../types";
@@ -13,6 +13,8 @@ const KNOCKBACK = 60; // pixels
 
 // A barbarian that walks straight at whatever it is chasing.
 export class Enemy extends Phaser.GameObjects.Rectangle {
+  declare body: Phaser.Physics.Arcade.Body; // same trick as in Player
+
   readonly points = 25; // more than a coin: fighting is riskier
   readonly damage = 1;
   hp = MAX_HP;
@@ -21,13 +23,15 @@ export class Enemy extends Phaser.GameObjects.Rectangle {
   constructor(scene: Phaser.Scene) {
     super(scene, 0, 0, SIZE, SIZE, COLOR);
     scene.add.existing(this);
+    scene.physics.add.existing(this);
   }
 
   // Called by the scene every frame, like Player.move.
   // `target` is just a position, so the scene can pass the Player object directly.
-  chase(target: Vec, deltaMs: number): void {
-    const next = moveToward(this, target, distanceThisFrame(SPEED, deltaMs));
-    this.setPosition(next.x, next.y);
+  chase(target: Vec): void {
+    // Points the velocity at the target with this speed (pixels per second).
+    // Recalculated every frame, so it follows the player.
+    this.scene.physics.moveToObject(this, target, SPEED);
   }
 
   hurt(amount: number): void {
@@ -53,11 +57,16 @@ export class Enemy extends Phaser.GameObjects.Rectangle {
     this.scene.tweens.killTweensOf(this);
     this.setAlpha(1);
     this.setActive(true).setVisible(true);
+    this.body.enable = true;
   }
 
   // Take it out of play, but keep the object so the group can reuse it.
   // `active: false` is what the group's getFirstDead() looks for.
   kill(): void {
     this.setActive(false).setVisible(false);
+    // Physics doesn't look at `active` or `visible`: without this, a dead
+    // barbarian would keep sliding along and shoving the living ones, invisibly.
+    this.body.enable = false;
+    this.body.setVelocity(0, 0);
   }
 }

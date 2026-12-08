@@ -1,8 +1,5 @@
 import type { Vec } from "../types";
 
-export const distanceThisFrame = (speed: number, deltaMs: number): number =>
-  speed * (deltaMs / 1000);
-
 export const getDirection = (keys: {
   up: boolean;
   down: boolean;
@@ -58,25 +55,6 @@ export const nextFacing = (direction: Vec, previous: Vec): Vec =>
 
 export const clamp = (value: number, min: number, max: number): number =>
   Math.min(Math.max(value, min), max);
-
-// Take one step from `from` toward `to`, covering at most `distance`.
-// Close to the target, it lands exactly on it instead of overshooting
-// (overshooting would make a chaser jitter back and forth around its target).
-export const moveToward = (from: Vec, to: Vec, distance: number): Vec => {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const gap = Math.hypot(dx, dy);
-
-  if (gap <= distance) {
-    return { x: to.x, y: to.y }; // also covers gap === 0, so we never divide by 0
-  }
-
-  // dx / gap and dy / gap are the direction with length 1, same idea as getDirection.
-  return {
-    x: from.x + (dx / gap) * distance,
-    y: from.y + (dy / gap) * distance,
-  };
-};
 
 // Keep a center point inside the screen, so the whole object stays visible.
 export const clampToBounds = (pos: Vec, size: Vec, screen: Vec): Vec => {

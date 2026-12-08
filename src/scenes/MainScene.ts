@@ -1,7 +1,5 @@
 import * as Phaser from "phaser";
-import { overlaps } from "../logic/collision";
 import { isDead } from "../logic/health";
-import { sizeOf } from "../logic/vec";
 import { maxEnemies, spawnDelayMs, waveForKills } from "../logic/waves";
 import { Coin } from "../objects/Coin";
 import { Enemy } from "../objects/Enemy";
@@ -38,6 +36,24 @@ export class MainScene extends Phaser.Scene {
     // A Group is a list of game objects with helpers for pooling
     // (getFirstDead, countActive). It doesn't draw anything itself.
     this.enemies = this.add.group();
+    // Set up once, checked by the engine every frame: barbarians that touch are
+    // pushed apart, so they can't walk through each other or stack up.
+    // Passing the same group twice means "every member against every other member".
+    this.physics.add.collider(this.enemies, this.enemies);
+
+    // The rules for "what happens when X touches Y", registered once.
+    // overlap: only reports the touch. collider: also pushes the bodies apart.
+    // The engine runs them in this order every frame, so the sword is checked
+    // before "caught": a stab that lands just in time counts as a hit.
+    // For "one object vs a group" the callback gets (the object, the group member),
+    // typed loosely by Phaser, so we cast to our own classes.
+    this.physics.add.overlap(this.player, this.coin, () => this.collectCoin());
+    this.physics.add.overlap(this.sword, this.enemies, (_sword, enemy) =>
+      this.stabEnemy(enemy as Enemy),
+    );
+    this.physics.add.collider(this.player, this.enemies, (_player, enemy) =>
+      this.touchEnemy(enemy as Enemy),
+    );
 
     this.scoreText = this.add.text(16, 16, "", TEXT_STYLE);
     this.hpText = this.add.text(16, 56, "", TEXT_STYLE);
@@ -48,63 +64,60 @@ export class MainScene extends Phaser.Scene {
     this.scheduleNextSpawn();
   }
 
-  update(_time: number, delta: number): void {
-    const screen = this.screenSize();
-
-    this.player.move(delta, screen);
+  // Phaser passes (time, delta), but physics now handles all the time-based movement.
+  // Only input and steering are left here; touches are handled by the callbacks.
+  update(): void {
+    this.player.move();
 
     if (this.player.pressedAttack()) {
       this.sword.stab(this.player.facing);
     }
-    // After the player has moved, so the blade lines up with them this frame.
+    // Keep the blade in front of the player.
     this.sword.follow(this.player);
 
-    // Game objects have x and y, so they can be passed directly as positions.
-    if (overlaps(this.player, sizeOf(this.player), this.coin, sizeOf(this.coin))) {
-      this.score += this.coin.points;
-      this.refreshHud();
-      this.coin.respawn(screen);
+    // Only barbarians in play: steer each one toward the player.
+    for (const enemy of this.enemies.getMatching("active", true) as Enemy[]) {
+      enemy.chase(this.player);
+    }
+  }
+
+  private collectCoin(): void {
+    this.score += this.coin.points;
+    this.refreshHud();
+    this.coin.respawn(this.screenSize());
+  }
+
+  // The engine reports every frame the blade overlaps a barbarian; the sword
+  // decides whether this stab may still hit him.
+  private stabEnemy(enemy: Enemy): void {
+    if (!this.sword.canHit(enemy)) {
+      return;
     }
 
-    // Only barbarians in play. getMatching returns a new array, so killing
-    // one inside the loop doesn't disturb the loop.
-    const enemies = this.enemies.getMatching("active", true) as Enemy[];
+    this.sword.markHit(enemy);
+    enemy.hurt(this.sword.damage);
 
-    for (const enemy of enemies) {
-      // Move after the player, so the enemy aims at where the player is this frame.
-      enemy.chase(this.player, delta);
+    if (isDead(enemy.hp)) {
+      this.killEnemy(enemy);
+    } else {
+      enemy.knockBack(this.player, this.screenSize());
+    }
+  }
 
-      // Before the "caught" check below: a stab that lands in the same frame
-      // the barbarian reaches you counts as a hit, not as being caught.
-      if (
-        this.sword.canHit(enemy) &&
-        overlaps(this.sword, sizeOf(this.sword), enemy, sizeOf(enemy))
-      ) {
-        this.sword.markHit(enemy);
-        enemy.hurt(this.sword.damage);
+  // `player.hurt` returns false while invulnerable, so touching then does nothing.
+  private touchEnemy(enemy: Enemy): void {
+    if (!this.player.hurt(enemy.damage)) {
+      return;
+    }
 
-        if (isDead(enemy.hp)) {
-          this.killEnemy(enemy);
-          continue; // a dead barbarian can't catch anyone
-        }
-        enemy.knockBack(this.player, screen);
-      }
+    this.refreshHud();
+    enemy.knockBack(this.player, this.screenSize());
 
-      // `player.hurt` returns false while invulnerable, so touching then does nothing.
-      if (
-        overlaps(this.player, sizeOf(this.player), enemy, sizeOf(enemy)) &&
-        this.player.hurt(enemy.damage)
-      ) {
-        this.refreshHud();
-        enemy.knockBack(this.player, screen);
-
-        if (isDead(this.player.hp)) {
-          // For now, start over. Step 8 replaces this with a game over screen.
-          // restart() runs create() again, which is why all state is reset there.
-          this.scene.restart();
-          return; // stop this frame: the rest of the loop would act on a finished game
-        }
-      }
+    if (isDead(this.player.hp)) {
+      // For now, start over. Step 8 replaces this with a game over screen.
+      // restart() runs create() again, which is why all state is reset there.
+      // It takes effect at the start of the next frame, not immediately.
+      this.scene.restart();
     }
   }
 

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { overlaps } from "./collision";
 import { randomEdgePosition, randomPositionInBounds } from "./spawn";
 
 const size = { x: 50, y: 50 };
@@ -23,12 +22,16 @@ describe("randomEdgePosition", () => {
   });
 
   it("always starts fully off-screen with real randomness", () => {
-    const screenCenter = { x: screen.x / 2, y: screen.y / 2 };
-
     for (let i = 0; i < 1000; i++) {
       const pos = randomEdgePosition(size, screen);
+      // Fully past one of the edges: its far side doesn't reach into the screen.
+      const offScreen =
+        pos.x + size.x / 2 <= 0 ||
+        pos.x - size.x / 2 >= screen.x ||
+        pos.y + size.y / 2 <= 0 ||
+        pos.y - size.y / 2 >= screen.y;
 
-      expect(overlaps(pos, size, screenCenter, screen)).toBe(false);
+      expect(offScreen).toBe(true);
     }
   });
 });

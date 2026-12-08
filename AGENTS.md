@@ -34,7 +34,8 @@ src/
 - Import Phaser as `import * as Phaser from "phaser"`.
 - Positions are **centers** (Phaser's default origin of 0.5); sizes are full width/height. Text is the exception: it is positioned from its top-left corner.
 - Vectors are plain `Vec` objects (`{ x, y }`) in `logic/`, not `Phaser.Math.Vector2`.
-- Movement is frame-rate independent: scale per-frame changes by `delta` (milliseconds), e.g. `distanceThisFrame(speed, delta)`.
+- Movement uses Arcade Physics: set a body's velocity (pixels per second) and let the engine move it, which is frame-rate independent for free. Touches are handled with `this.physics.add.overlap` / `collider` callbacks registered in `create()`. Anything still moved by hand must scale by `delta` (milliseconds).
+- Game objects with a physics body narrow its type with `declare body: Phaser.Physics.Arcade.Body;`. It must be `declare`, not a normal field, which would overwrite the body Phaser sets.
 - Reset scene state in `create()`, not in field initialisers, so scene restarts work.
 
 ## Phaser reference
