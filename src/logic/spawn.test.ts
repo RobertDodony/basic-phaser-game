@@ -1,8 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { randomPositionInBounds } from "./spawn";
+import { overlaps } from "./collision";
+import { randomEdgePosition, randomPositionInBounds } from "./spawn";
 
 const size = { x: 50, y: 50 };
 const screen = { x: 800, y: 600 };
+
+// A fake `random` that returns the given values in order, one per call.
+const sequence = (...values: number[]) => {
+  let i = 0;
+  return () => values[i++];
+};
+
+describe("randomEdgePosition", () => {
+  // The first random value picks the edge, the second the spot along it (0.5 = middle).
+  it.each([
+    ["top", 0, { x: 400, y: -25 }],
+    ["right", 0.25, { x: 825, y: 300 }],
+    ["bottom", 0.5, { x: 400, y: 625 }],
+    ["left", 0.75, { x: -25, y: 300 }],
+  ] as const)("spawns in the middle of the %s edge", (_edge, edgeRoll, expected) => {
+    expect(randomEdgePosition(size, screen, sequence(edgeRoll, 0.5))).toEqual(expected);
+  });
+
+  it("always starts fully off-screen with real randomness", () => {
+    const screenCenter = { x: screen.x / 2, y: screen.y / 2 };
+
+    for (let i = 0; i < 1000; i++) {
+      const pos = randomEdgePosition(size, screen);
+
+      expect(overlaps(pos, size, screenCenter, screen)).toBe(false);
+    }
+  });
+});
 
 describe("randomPositionInBounds", () => {
   it("uses the top-left limit when random gives 0", () => {

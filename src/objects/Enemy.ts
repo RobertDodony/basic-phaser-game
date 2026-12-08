@@ -1,7 +1,7 @@
 import * as Phaser from "phaser";
 import { takeDamage } from "../logic/health";
 import { clampToBounds, distanceThisFrame, moveToward, pushAway } from "../logic/movement";
-import { randomPositionInBounds } from "../logic/spawn";
+import { randomEdgePosition } from "../logic/spawn";
 import { sizeOf } from "../logic/vec";
 import type { Vec } from "../types";
 
@@ -17,8 +17,9 @@ export class Enemy extends Phaser.GameObjects.Rectangle {
   readonly damage = 1;
   hp = MAX_HP;
 
-  constructor(scene: Phaser.Scene, x: number, y: number) {
-    super(scene, x, y, SIZE, SIZE, COLOR);
+  // Starts at (0, 0); spawn() puts it in play.
+  constructor(scene: Phaser.Scene) {
+    super(scene, 0, 0, SIZE, SIZE, COLOR);
     scene.add.existing(this);
   }
 
@@ -42,10 +43,21 @@ export class Enemy extends Phaser.GameObjects.Rectangle {
     this.setPosition(next.x, next.y);
   }
 
-  // A "new" barbarian: random spot, full health.
-  respawn(screen: Vec): void {
-    const pos = randomPositionInBounds(sizeOf(this), screen);
+  // Put this barbarian in play, whether it is brand new or reused from the pool:
+  // walks in from a random screen edge, at full health.
+  spawn(screen: Vec): void {
+    const pos = randomEdgePosition(sizeOf(this), screen);
     this.setPosition(pos.x, pos.y);
     this.hp = MAX_HP;
+    // A reused barbarian may still be mid-blink from its last life.
+    this.scene.tweens.killTweensOf(this);
+    this.setAlpha(1);
+    this.setActive(true).setVisible(true);
+  }
+
+  // Take it out of play, but keep the object so the group can reuse it.
+  // `active: false` is what the group's getFirstDead() looks for.
+  kill(): void {
+    this.setActive(false).setVisible(false);
   }
 }

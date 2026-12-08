@@ -15,7 +15,8 @@ const COOLDOWN_MS = 400; // from the start of one stab until the next is allowed
 export class Sword extends Phaser.GameObjects.Rectangle {
   readonly damage = 1;
   private ready = true;
-  private landed = false; // has this stab already hit something?
+  // Everything the current stab has hit. Emptied at the start of each stab.
+  private readonly hitThisStab = new Set<Phaser.GameObjects.GameObject>();
   // Locked in when the stab starts, so turning mid-stab doesn't swing the blade around.
   private facing: Vec = { x: 1, y: 0 };
 
@@ -34,7 +35,7 @@ export class Sword extends Phaser.GameObjects.Rectangle {
     }
 
     this.ready = false;
-    this.landed = false;
+    this.hitThisStab.clear();
     this.facing = facing;
     this.setVisible(true);
 
@@ -46,15 +47,14 @@ export class Sword extends Phaser.GameObjects.Rectangle {
     });
   }
 
-  // Only a blade that is out, and hasn't hit yet, can hit anything.
-  get striking(): boolean {
-    return this.visible && !this.landed;
+  // Only a blade that is out can hit, and each stab hits each target once.
+  // The blade overlaps for several frames; without this it would hit on every one.
+  canHit(target: Phaser.GameObjects.GameObject): boolean {
+    return this.visible && !this.hitThisStab.has(target);
   }
 
-  // One stab, one hit: the blade overlaps for several frames, and without this
-  // it would deal damage on every one of them.
-  markHit(): void {
-    this.landed = true;
+  markHit(target: Phaser.GameObjects.GameObject): void {
+    this.hitThisStab.add(target);
   }
 
   // Called by the scene every frame: keep the blade in front of the attacker.
