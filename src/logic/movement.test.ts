@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clamp, clampToBounds, distanceThisFrame, getDirection } from "./movement";
+import { clamp, clampToBounds, distanceThisFrame, getDirection, moveToward } from "./movement";
 
 // Every key released; override just the ones a test holds down.
 const noKeys = { up: false, down: false, left: false, right: false };
@@ -67,6 +67,37 @@ describe("clamp", () => {
 
   it("lowers values above the maximum", () => {
     expect(clamp(15, 0, 10)).toBe(10);
+  });
+});
+
+describe("moveToward", () => {
+  it("steps straight toward a target on the same row", () => {
+    expect(moveToward({ x: 0, y: 0 }, { x: 100, y: 0 }, 10)).toEqual({ x: 10, y: 0 });
+  });
+
+  it("covers exactly `distance` on a diagonal (3-4-5 triangle)", () => {
+    // Target is 50 away along a 30/40 diagonal, so a step of 5 is (3, 4).
+    const next = moveToward({ x: 0, y: 0 }, { x: 30, y: 40 }, 5);
+
+    expect(next.x).toBeCloseTo(3);
+    expect(next.y).toBeCloseTo(4);
+  });
+
+  it("lands on the target instead of overshooting it", () => {
+    expect(moveToward({ x: 0, y: 0 }, { x: 3, y: 0 }, 10)).toEqual({ x: 3, y: 0 });
+  });
+
+  it("stays put without NaN when already on the target", () => {
+    expect(moveToward({ x: 5, y: 5 }, { x: 5, y: 5 }, 10)).toEqual({ x: 5, y: 5 });
+  });
+
+  it("does not change the objects it was given", () => {
+    const from = { x: 0, y: 0 };
+    const to = { x: 100, y: 0 };
+    moveToward(from, to, 10);
+
+    expect(from).toEqual({ x: 0, y: 0 });
+    expect(to).toEqual({ x: 100, y: 0 });
   });
 });
 

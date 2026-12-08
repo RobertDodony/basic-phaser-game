@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import { overlaps } from "../logic/collision";
 import { Coin } from "../objects/Coin";
+import { Enemy } from "../objects/Enemy";
 import { Player } from "../objects/Player";
 import { sizeOf } from "../logic/vec";
 
@@ -9,6 +10,7 @@ import { sizeOf } from "../logic/vec";
 export class MainScene extends Phaser.Scene {
   private player!: Player;
   private coin!: Coin;
+  private enemy!: Enemy;
   private score!: number;
   private scoreText!: Phaser.GameObjects.Text;
 
@@ -19,6 +21,7 @@ export class MainScene extends Phaser.Scene {
 
     this.player = new Player(this, 40, 30);
     this.coin = new Coin(this, 100, 90);
+    this.enemy = new Enemy(this, 700, 500); // far corner, away from the player's start
     this.scoreText = this.add.text(16, 16, `Score: ${this.score}`, {
       fontSize: "32px",
       color: "#ffffff",
@@ -35,6 +38,15 @@ export class MainScene extends Phaser.Scene {
       this.score += this.coin.points;
       this.scoreText.setText(`Score: ${this.score}`);
       this.coin.respawn(screen);
+    }
+
+    // Move after the player, so the enemy aims at where the player is this frame.
+    this.enemy.chase(this.player, delta);
+
+    if (overlaps(this.player, sizeOf(this.player), this.enemy, sizeOf(this.enemy))) {
+      this.score = 0;
+      this.scoreText.setText(`Score: ${this.score}`);
+      this.enemy.respawn(screen);
     }
   }
 }
