@@ -34,6 +34,23 @@ export const getDirection = (keys: {
   return { x: direction.x / length, y: direction.y / length };
 };
 
+// Knockback: move `target` `distance` pixels straight away from `source`.
+// When they are exactly on top of each other there is no "away", so it stays put.
+export const pushAway = (target: Vec, source: Vec, distance: number): Vec => {
+  const dx = target.x - source.x;
+  const dy = target.y - source.y;
+  const gap = Math.hypot(dx, dy);
+
+  if (gap === 0) {
+    return { x: target.x, y: target.y };
+  }
+
+  return {
+    x: target.x + (dx / gap) * distance,
+    y: target.y + (dy / gap) * distance,
+  };
+};
+
 // Which way the player is facing: the direction they are moving in,
 // or, when standing still, the way they were already facing.
 export const nextFacing = (direction: Vec, previous: Vec): Vec =>

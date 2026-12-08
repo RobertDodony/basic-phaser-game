@@ -6,6 +6,7 @@ import {
   getDirection,
   moveToward,
   nextFacing,
+  pushAway,
 } from "./movement";
 
 // Every key released; override just the ones a test holds down.
@@ -60,6 +61,23 @@ describe("getDirection", () => {
     const direction = getDirection({ up: true, down: true, left: true, right: true });
 
     expect(direction).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe("pushAway", () => {
+  it("pushes straight away from the source", () => {
+    expect(pushAway({ x: 110, y: 100 }, { x: 100, y: 100 }, 50)).toEqual({ x: 160, y: 100 });
+  });
+
+  it("pushes exactly `distance` on a diagonal (3-4-5 triangle)", () => {
+    const next = pushAway({ x: 3, y: 4 }, { x: 0, y: 0 }, 5);
+
+    expect(next.x).toBeCloseTo(6);
+    expect(next.y).toBeCloseTo(8);
+  });
+
+  it("stays put without NaN when on top of the source", () => {
+    expect(pushAway({ x: 5, y: 5 }, { x: 5, y: 5 }, 50)).toEqual({ x: 5, y: 5 });
   });
 });
 

@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
-import { distanceThisFrame, moveToward } from "../logic/movement";
+import { takeDamage } from "../logic/health";
+import { clampToBounds, distanceThisFrame, moveToward, pushAway } from "../logic/movement";
 import { randomPositionInBounds } from "../logic/spawn";
 import { sizeOf } from "../logic/vec";
 import type { Vec } from "../types";
@@ -7,10 +8,14 @@ import type { Vec } from "../types";
 const SIZE = 50;
 const COLOR = 0x92400e; // barbarian brown
 const SPEED = 150; // pixels per second, much slower than the player's 500
+const MAX_HP = 3;
+const KNOCKBACK = 60; // pixels
 
 // A barbarian that walks straight at whatever it is chasing.
 export class Enemy extends Phaser.GameObjects.Rectangle {
   readonly points = 25; // more than a coin: fighting is riskier
+  readonly damage = 1;
+  hp = MAX_HP;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, SIZE, SIZE, COLOR);
@@ -24,8 +29,23 @@ export class Enemy extends Phaser.GameObjects.Rectangle {
     this.setPosition(next.x, next.y);
   }
 
+  hurt(amount: number): void {
+    this.hp = takeDamage(this.hp, amount);
+    // One quick blink (fade out and back) so the hit is visible.
+    this.scene.tweens.add({ targets: this, alpha: 0.3, duration: 60, yoyo: true });
+  }
+
+  // Jump straight away from `source`, staying on screen.
+  knockBack(source: Vec, screen: Vec): void {
+    const pushed = pushAway(this, source, KNOCKBACK);
+    const next = clampToBounds(pushed, sizeOf(this), screen);
+    this.setPosition(next.x, next.y);
+  }
+
+  // A "new" barbarian: random spot, full health.
   respawn(screen: Vec): void {
     const pos = randomPositionInBounds(sizeOf(this), screen);
     this.setPosition(pos.x, pos.y);
+    this.hp = MAX_HP;
   }
 }
